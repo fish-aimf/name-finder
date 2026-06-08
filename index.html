@@ -1,0 +1,953 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Name Forge</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,700;0,900;1,400;1,700&family=Instrument+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+:root {
+  --bg: #0e0d0c;
+  --bg2: #161514;
+  --bg3: #1e1c1a;
+  --bg4: #252320;
+  --line: rgba(255,255,255,0.07);
+  --line2: rgba(255,255,255,0.13);
+  --text: #f0ede8;
+  --text2: #b8b3aa;
+  --text3: #706b62;
+  --gold: #c9a55a;
+  --gold2: #e8c47a;
+  --gold-dim: rgba(201,165,90,0.18);
+  --green: #5a9e7a;
+  --green2: #7abf98;
+  --amber: #c9845a;
+  --red: #c9605a;
+  --radius: 6px;
+  --font-display: 'Playfair Display', Georgia, serif;
+  --font-ui: 'Instrument Sans', system-ui, sans-serif;
+}
+
+html { font-size: 16px; height: 100%; }
+
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font-ui);
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+
+/* ── Layout ─────────────────────────────── */
+.app {
+  display: grid;
+  grid-template-rows: auto 1fr;
+  min-height: 100vh;
+}
+
+header {
+  border-bottom: 1px solid var(--line);
+  padding: 20px 40px;
+  display: flex;
+  align-items: baseline;
+  gap: 20px;
+}
+
+.logo {
+  font-family: var(--font-display);
+  font-size: 22px;
+  font-weight: 700;
+  font-style: italic;
+  color: var(--text);
+  letter-spacing: -0.01em;
+}
+
+.logo span { color: var(--gold); }
+
+.header-tag {
+  font-size: 11px;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--text3);
+}
+
+.workspace {
+  display: grid;
+  grid-template-columns: 1fr 380px;
+  min-height: 0;
+}
+
+/* Left panel */
+.left-panel {
+  border-right: 1px solid var(--line);
+  display: flex;
+  flex-direction: column;
+  padding: 0;
+  overflow-y: auto;
+}
+
+/* Name stage — the big hero area */
+.name-stage {
+  padding: 48px 48px 36px;
+  border-bottom: 1px solid var(--line);
+  min-height: 200px;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  gap: 20px;
+  background: var(--bg);
+  position: relative;
+}
+
+.stage-label {
+  font-size: 11px;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--text3);
+  position: absolute;
+  top: 28px;
+  left: 48px;
+}
+
+.name-display {
+  font-family: var(--font-display);
+  font-size: clamp(60px, 8vw, 100px);
+  font-weight: 900;
+  font-style: italic;
+  line-height: 0.95;
+  color: var(--text);
+  letter-spacing: -0.02em;
+  min-height: 1em;
+  word-break: break-all;
+}
+
+.cursor {
+  display: inline-block;
+  width: 4px;
+  height: 0.7em;
+  background: var(--gold);
+  vertical-align: baseline;
+  margin-left: 6px;
+  border-radius: 2px;
+  animation: blink 1s step-end infinite;
+  position: relative;
+  top: 0.05em;
+}
+@keyframes blink { 0%,100%{opacity:1} 50%{opacity:0} }
+
+.phoneme-hint {
+  font-size: 13px;
+  color: var(--text3);
+  letter-spacing: 0.04em;
+  font-style: italic;
+  min-height: 1.2em;
+}
+
+/* Input area */
+.input-area {
+  padding: 28px 48px;
+  border-bottom: 1px solid var(--line);
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.input-row {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+}
+
+.text-input {
+  flex: 1;
+  background: var(--bg3);
+  border: 1px solid var(--line2);
+  border-radius: var(--radius);
+  padding: 14px 18px;
+  font-family: var(--font-display);
+  font-size: 28px;
+  font-style: italic;
+  font-weight: 400;
+  letter-spacing: 0.04em;
+  color: var(--text);
+  outline: none;
+  transition: border-color 0.2s, box-shadow 0.2s;
+  width: 100%;
+}
+.text-input:focus {
+  border-color: var(--gold);
+  box-shadow: 0 0 0 3px rgba(201,165,90,0.12);
+}
+.text-input::placeholder {
+  color: var(--text3);
+  font-size: 22px;
+}
+
+.icon-btn {
+  width: 48px; height: 48px;
+  background: var(--bg3);
+  border: 1px solid var(--line2);
+  border-radius: var(--radius);
+  color: var(--text2);
+  cursor: pointer;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 18px;
+  transition: all 0.15s;
+  flex-shrink: 0;
+}
+.icon-btn:hover { background: var(--bg4); color: var(--text); border-color: var(--line2); }
+
+/* Length control */
+.len-control {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+.len-label { font-size: 13px; color: var(--text3); letter-spacing: 0.08em; white-space: nowrap; }
+.len-val {
+  font-family: var(--font-display);
+  font-size: 22px;
+  font-weight: 700;
+  color: var(--gold);
+  min-width: 26px;
+  text-align: center;
+}
+
+input[type=range] {
+  flex: 1;
+  appearance: none;
+  height: 2px;
+  background: var(--bg4);
+  border-radius: 1px;
+  outline: none;
+}
+input[type=range]::-webkit-slider-thumb {
+  appearance: none;
+  width: 18px; height: 18px;
+  border-radius: 50%;
+  background: var(--gold);
+  cursor: pointer;
+  border: 3px solid var(--bg);
+  box-shadow: 0 0 0 1px var(--gold);
+}
+
+/* Meters */
+.meters-area {
+  padding: 28px 48px;
+  border-bottom: 1px solid var(--line);
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.meter-block { display: flex; flex-direction: column; gap: 7px; }
+
+.meter-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+}
+
+.meter-name {
+  font-size: 11px;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--text3);
+  font-weight: 600;
+}
+
+.meter-right {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+}
+
+.meter-pct {
+  font-family: var(--font-display);
+  font-size: 28px;
+  font-weight: 700;
+  font-style: italic;
+  line-height: 1;
+  color: var(--text3);
+  transition: color 0.4s;
+  min-width: 56px;
+  text-align: right;
+}
+
+.meter-verdict {
+  font-size: 12px;
+  color: var(--text3);
+  font-style: italic;
+  transition: opacity 0.3s;
+}
+
+.meter-track {
+  height: 3px;
+  background: var(--bg4);
+  border-radius: 2px;
+  overflow: hidden;
+}
+.meter-fill {
+  height: 100%;
+  border-radius: 2px;
+  transition: width 0.5s cubic-bezier(0.4,0,0.2,1), background 0.5s;
+  width: 0%;
+}
+
+/* Actions */
+.actions-area {
+  padding: 24px 48px;
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.btn {
+  padding: 12px 22px;
+  border-radius: var(--radius);
+  border: 1px solid var(--line2);
+  background: transparent;
+  color: var(--text2);
+  font-family: var(--font-ui);
+  font-size: 13px;
+  font-weight: 500;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition: all 0.15s;
+  display: flex; align-items: center; gap: 8px;
+}
+.btn:hover { background: var(--bg3); color: var(--text); border-color: var(--line2); }
+.btn.primary {
+  background: var(--gold);
+  color: var(--bg);
+  border-color: var(--gold);
+  font-weight: 600;
+}
+.btn.primary:hover { background: var(--gold2); border-color: var(--gold2); }
+.btn.ghost { background: transparent; }
+
+/* Alphabet grid */
+.alpha-area {
+  padding: 28px 48px 36px;
+  flex: 1;
+}
+
+.section-label {
+  font-size: 11px;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--text3);
+  font-weight: 600;
+  margin-bottom: 14px;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+.section-label::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: var(--line);
+}
+
+.alpha-grid {
+  display: grid;
+  grid-template-columns: repeat(13, 1fr);
+  gap: 5px;
+}
+
+.alpha-btn {
+  aspect-ratio: 1;
+  border-radius: 4px;
+  border: 1px solid var(--line);
+  background: var(--bg2);
+  color: var(--text2);
+  font-family: var(--font-ui);
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  padding: 4px;
+  transition: all 0.12s;
+  position: relative;
+}
+.alpha-btn:hover {
+  transform: translateY(-2px);
+  border-color: var(--line2);
+  background: var(--bg3);
+  z-index: 1;
+}
+.alpha-btn:active { transform: scale(0.93); }
+
+.alpha-btn .pip-row {
+  display: flex; gap: 2px; height: 4px; align-items: center;
+}
+.alpha-btn .pip {
+  width: 4px; height: 4px;
+  border-radius: 50%;
+  background: var(--line2);
+}
+
+/* Tier colours */
+.alpha-btn.t1 { background: var(--gold-dim); border-color: rgba(201,165,90,0.35); color: var(--gold2); }
+.alpha-btn.t1 .pip { background: var(--gold); }
+.alpha-btn.t2 { background: rgba(90,158,122,0.1); border-color: rgba(90,158,122,0.25); color: var(--green2); }
+.alpha-btn.t2 .pip { background: var(--green); }
+.alpha-btn.t3 { color: var(--text2); }
+.alpha-btn.t3 .pip { background: var(--text3); }
+.alpha-btn.t4 { opacity: 0.3; pointer-events: none; }
+.alpha-btn.off { opacity: 0.15; pointer-events: none; }
+
+/* Right panel */
+.right-panel {
+  display: flex;
+  flex-direction: column;
+  overflow-y: auto;
+  background: var(--bg2);
+}
+
+.right-section {
+  padding: 28px 28px;
+  border-bottom: 1px solid var(--line);
+  flex-shrink: 0;
+}
+
+.completion-list {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-top: 2px;
+}
+
+.comp-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 12px 14px;
+  border-radius: var(--radius);
+  border: 1px solid transparent;
+  cursor: pointer;
+  transition: all 0.12s;
+  gap: 12px;
+}
+.comp-item:hover {
+  background: var(--bg3);
+  border-color: var(--line);
+}
+
+.comp-name {
+  font-family: var(--font-display);
+  font-size: 26px;
+  font-style: italic;
+  font-weight: 400;
+  color: var(--text);
+  letter-spacing: -0.01em;
+  flex: 1;
+}
+
+.comp-bars {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  align-items: flex-end;
+  min-width: 56px;
+}
+.comp-bar {
+  width: 52px; height: 3px;
+  background: var(--bg4);
+  border-radius: 2px;
+  overflow: hidden;
+}
+.comp-bar-fill { height: 100%; border-radius: 2px; }
+.comp-avg {
+  font-family: var(--font-display);
+  font-size: 16px;
+  font-weight: 700;
+  font-style: italic;
+  color: var(--text3);
+  margin-top: 2px;
+}
+
+/* Saved */
+.saved-list {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.saved-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 10px 14px;
+  border-radius: var(--radius);
+  border: 1px solid transparent;
+  cursor: pointer;
+  transition: all 0.12s;
+}
+.saved-item:hover { background: var(--bg3); border-color: var(--line); }
+.saved-name {
+  font-family: var(--font-display);
+  font-size: 22px;
+  font-style: italic;
+  color: var(--text);
+}
+.saved-del {
+  color: var(--text3);
+  font-size: 13px;
+  cursor: pointer;
+  padding: 4px 6px;
+  border-radius: 3px;
+  transition: color 0.15s, background 0.15s;
+}
+.saved-del:hover { color: var(--red); background: rgba(201,96,90,0.12); }
+
+.empty-msg {
+  font-size: 13px;
+  color: var(--text3);
+  font-style: italic;
+  padding: 8px 0;
+}
+
+/* Legend row */
+.legend {
+  display: flex;
+  gap: 14px;
+  margin-top: 12px;
+  flex-wrap: wrap;
+}
+.leg-item {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 10px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--text3);
+}
+.leg-dot { width: 7px; height: 7px; border-radius: 50%; }
+
+/* Scrollbar */
+::-webkit-scrollbar { width: 4px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: var(--bg4); border-radius: 2px; }
+
+/* Fade-in */
+@keyframes up { from { opacity:0; transform:translateY(10px); } to { opacity:1; transform:translateY(0); } }
+.name-stage  { animation: up 0.35s ease both; }
+.input-area  { animation: up 0.35s 0.05s ease both; }
+.meters-area { animation: up 0.35s 0.10s ease both; }
+.alpha-area  { animation: up 0.35s 0.15s ease both; }
+.right-panel { animation: up 0.35s 0.08s ease both; }
+</style>
+</head>
+<body>
+<div class="app">
+
+  <header>
+    <div class="logo">Name <span>Forge</span></div>
+    <div class="header-tag">Phonetic name builder</div>
+  </header>
+
+  <div class="workspace">
+
+    <!-- ── LEFT ─────────────────────────────── -->
+    <div class="left-panel">
+
+      <!-- Hero name display -->
+      <div class="name-stage">
+        <span class="stage-label">Your name</span>
+        <div class="name-display" id="nameDisplay"><span class="cursor"></span></div>
+        <div class="phoneme-hint" id="phonemeHint"></div>
+      </div>
+
+      <!-- Input + length -->
+      <div class="input-area">
+        <div class="len-control">
+          <span class="len-label">Length</span>
+          <input type="range" min="3" max="14" value="6" id="lenSlider"
+            oninput="document.getElementById('lenVal').textContent=this.value; render()">
+          <span class="len-val" id="lenVal">6</span>
+          <span class="len-label">letters</span>
+        </div>
+        <div class="input-row">
+          <input class="text-input" type="text" id="nameInput"
+            placeholder="type a name…" maxlength="20"
+            oninput="handleInput(this.value)" autocomplete="off" spellcheck="false">
+          <button class="icon-btn" onclick="backspace()" title="Backspace">⌫</button>
+          <button class="icon-btn" onclick="clearName()" title="Clear">✕</button>
+        </div>
+      </div>
+
+      <!-- Meters -->
+      <div class="meters-area">
+        <div class="meter-block">
+          <div class="meter-header">
+            <span class="meter-name">Pronunciation</span>
+            <div class="meter-right">
+              <span class="meter-verdict" id="pronVerdict"></span>
+              <span class="meter-pct" id="pronPct">—</span>
+            </div>
+          </div>
+          <div class="meter-track"><div class="meter-fill" id="pronFill"></div></div>
+        </div>
+        <div class="meter-block">
+          <div class="meter-header">
+            <span class="meter-name">Aesthetics</span>
+            <div class="meter-right">
+              <span class="meter-verdict" id="lookVerdict"></span>
+              <span class="meter-pct" id="lookPct">—</span>
+            </div>
+          </div>
+          <div class="meter-track"><div class="meter-fill" id="lookFill"></div></div>
+        </div>
+        <div class="meter-block">
+          <div class="meter-header">
+            <span class="meter-name">Naturalness</span>
+            <div class="meter-right">
+              <span class="meter-verdict" id="natVerdict"></span>
+              <span class="meter-pct" id="natPct">—</span>
+            </div>
+          </div>
+          <div class="meter-track"><div class="meter-fill" id="natFill"></div></div>
+        </div>
+      </div>
+
+      <!-- Actions -->
+      <div class="actions-area">
+        <button class="btn primary" onclick="autoComplete()">✦ Auto-complete</button>
+        <button class="btn" onclick="generateFresh()">↻ Random name</button>
+        <button class="btn" onclick="saveName()">+ Save</button>
+      </div>
+
+      <!-- Alphabet grid -->
+      <div class="alpha-area">
+        <div class="section-label">Next letter</div>
+        <div class="alpha-grid" id="alphaGrid"></div>
+        <div class="legend">
+          <div class="leg-item"><div class="leg-dot" style="background:var(--gold)"></div>Best</div>
+          <div class="leg-item"><div class="leg-dot" style="background:var(--green)"></div>Good</div>
+          <div class="leg-item"><div class="leg-dot" style="background:var(--text3)"></div>Possible</div>
+          <div class="leg-item"><div class="leg-dot" style="background:var(--bg4)"></div>Unlikely</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── RIGHT ────────────────────────────── -->
+    <div class="right-panel">
+
+      <div class="right-section">
+        <div class="section-label">Completions</div>
+        <div class="completion-list" id="completeList">
+          <span class="empty-msg">Start typing to see completions…</span>
+        </div>
+      </div>
+
+      <div class="right-section" style="flex:1">
+        <div class="section-label">Saved</div>
+        <div class="saved-list" id="savedList">
+          <span class="empty-msg">No names saved yet.</span>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<script>
+// ══════════════════════════════════
+// PHONEME MODEL
+// ══════════════════════════════════
+const VOWELS = new Set(['a','e','i','o','u']);
+
+const TRANS = {
+  a:{n:4,r:3.5,l:3,s:2.5,t:2.5,m:2.5,d:2.5,b:2,k:2,v:2,c:2,y:2,h:1.5,f:1.5,g:1.5,i:0.6,e:0.5,o:0.4,u:0.3,a:0.05,p:1.5},
+  e:{n:4,r:3.5,l:3,s:2.5,t:2,m:2,d:2,k:2,y:1.5,v:1.5,c:1.5,b:1.5,f:1.5,g:1.5,i:0.5,o:0.4,u:0.3,a:0.4,e:0.05,h:0.8,p:1.5},
+  i:{n:3.5,r:3,l:2.5,s:2,a:2,t:2,m:2,d:2,k:1.5,v:1.5,c:1.5,b:1.5,f:1.5,g:1.2,e:0.4,o:0.4,u:0.2,i:0.05,p:1.5},
+  o:{n:4,r:3.5,l:3,s:2,t:2,m:2,a:1.5,d:2,k:1.5,v:1.5,c:1.5,b:1.5,f:1.5,g:1.5,e:0.5,i:0.4,u:0.2,o:0.05,p:1.5},
+  u:{n:3,r:3,l:2.5,s:2,m:2,a:1.5,d:1.5,t:1.5,k:1.2,v:1.5,c:1.5,b:1.5,f:1.2,g:1.2,e:0.5,i:0.3,o:0.2,u:0.05,p:1},
+  b:{r:2.5,l:2.5,a:3.5,e:3.5,i:3,o:3,u:2,y:1.5},
+  c:{a:3.5,e:3,i:3,o:3,u:2,l:2.5,r:2.5,h:2.5,y:1.5,k:0.3},
+  d:{a:3.5,e:3.5,i:3,o:2.5,u:2,r:2,l:1.5,y:1.5,g:0.3},
+  f:{a:3,e:3,i:3,o:2.5,u:2,r:2.5,l:2,y:1.5},
+  g:{a:3,e:3,i:2.5,o:2.5,u:2,r:2.5,l:2,n:1.5,h:1,y:1.5},
+  h:{a:3.5,e:3.5,i:3,o:3,u:2,y:1.5,n:0.5,r:0.8},
+  j:{a:3.5,e:3,i:3,o:3,u:2,y:0.5},
+  k:{a:3,e:3,i:3,o:2.5,u:2,r:2,l:2,y:1.5,s:0.2,h:0.8},
+  l:{a:3.5,e:3.5,i:3,o:3,u:2,y:2,l:0.3,d:0.8,v:1,f:0.6,m:0.5},
+  m:{a:3.5,e:3.5,i:3,o:3,u:2,y:1.5,b:0.4},
+  n:{a:3.5,e:3.5,i:3,o:3,u:2,y:2,d:1,t:0.8,n:0.2,s:0.8,c:0.4,g:0.4},
+  p:{a:3,e:3,i:3,o:2.5,u:2,r:2.5,l:2,h:2,y:1.5},
+  r:{a:3.5,e:3.5,i:3,o:3,u:2,y:1.5,n:1,l:0.4,r:0.1},
+  s:{a:3.5,e:3.5,i:3,o:2.5,u:2,h:1.5,t:2,l:1.8,m:1.5,n:1.5,p:1.5,r:1.5,y:1.5,s:0.1,c:0.8,k:0.8,v:1},
+  t:{a:3.5,e:3.5,i:3,o:3,u:2,h:2.5,r:2.5,y:1.5,s:0.3},
+  v:{a:3.5,e:3.5,i:3,o:3,u:2,y:0.8,r:1,l:0.5},
+  w:{a:3.5,e:3,i:3,o:3,u:2,r:2,y:1.5,h:0.8,n:0.3},
+  x:{a:3,e:3,i:3,o:2.5,u:2,y:0.8},
+  y:{a:3,e:3,o:2,u:2,n:2,l:2,r:1.5,s:0.8,i:0.5,v:0.5},
+  z:{a:3.5,e:3.5,i:3,o:3,u:2,y:1,r:0.8,m:0.5}
+};
+
+const START_W = {a:2.5,b:2,c:2.5,d:2,e:1.5,f:1.5,g:1.5,h:2,i:1.5,j:2,k:2,l:2.5,
+  m:3,n:1.5,o:1.2,p:1.5,r:2,s:2.5,t:2.5,v:1.5,w:1.5,x:0.2,y:0.5,z:0.5};
+
+const LETTER_FREQ = {a:0.12,e:0.11,i:0.09,o:0.08,r:0.07,n:0.07,l:0.06,s:0.05,t:0.05,
+  m:0.04,c:0.04,d:0.04,h:0.03,k:0.03,u:0.03,b:0.02,f:0.02,g:0.02,
+  v:0.02,w:0.015,y:0.025,p:0.02,j:0.01,z:0.01,x:0.005,q:0.003};
+
+const GOOD_END2 = new Set(['an','en','in','on','un','ar','er','ir','or','ur',
+  'el','al','il','ol','ul','ia','ea','oa','ie','ya','ah','ay','ey',
+  'la','ra','na','ma','ka','ta','da','sa','re','ne','le','me','ke','te','de','se','ve','ge','ze']);
+const GOOD_END3 = new Set(['ara','era','ira','ora','ura','ari','eli','ori',
+  'eon','ion','ien','ela','ola','ila','ana','ena','ina','ona','elle','ine','ane','one','ilia','elia']);
+const VALID_CLUSTERS = new Set(['br','bl','cr','cl','dr','fl','fr','gl','gr','pl','pr',
+  'sl','sm','sn','sp','st','sw','tr','tw','sc','sk','sh','ch','th','ph','wh','sy','cy','ty','ly','ry','ny']);
+
+function transWeight(prev, c) {
+  if (!prev) return (START_W[c]||0.5)*(LETTER_FREQ[c]||0.01)*8;
+  const t = TRANS[prev]||{};
+  return (t[c]!==undefined?t[c]:0.2)*(LETTER_FREQ[c]||0.01)*5;
+}
+
+// ══════════════════════════════════
+// SCORING
+// ══════════════════════════════════
+function scorePronunciation(name) {
+  if (!name||name.length<2) return 0;
+  const n=name.toLowerCase();
+  let score=100,maxCS=0,streak=0,vowels=0;
+  for(let i=0;i<n.length;i++){
+    const c=n[i];
+    if(VOWELS.has(c)){vowels++;streak=0;}
+    else{streak++;maxCS=Math.max(maxCS,streak);}
+  }
+  if(vowels===0) return 5;
+  const vr=vowels/n.length;
+  if(vr<0.2) score-=30; else if(vr<0.3) score-=15;
+  if(maxCS>=4) score-=(maxCS-3)*18;
+  else if(maxCS===3){
+    const m=n.match(/[^aeiou]{3}/g);
+    if(m) m.forEach(t=>{if(!VALID_CLUSTERS.has(t.slice(0,2))&&!VALID_CLUSTERS.has(t.slice(1,3)))score-=12;});
+  }
+  for(let i=0;i<n.length-1;i++){
+    if(!VOWELS.has(n[i])&&!VOWELS.has(n[i+1])){
+      if(((TRANS[n[i]]||{})[n[i+1]]||0)<0.5) score-=6;
+    }
+  }
+  if(n.length>=2){const s2=n.slice(0,2);if(!VOWELS.has(n[0])&&!VOWELS.has(n[1])&&!VALID_CLUSTERS.has(s2))score-=8;}
+  if(['q','x','v','b','p'].includes(n[n.length-1])) score-=8;
+  if(['n','r','l','s','a','e','i','o','y','d','m','k'].includes(n[n.length-1])) score+=5;
+  return Math.max(0,Math.min(99,Math.round(score)));
+}
+
+function scoreAesthetics(name) {
+  if (!name||name.length<2) return 0;
+  const n=name.toLowerCase();
+  let score=60;
+  if(n.length>=4&&n.length<=8) score+=12;
+  else if(n.length<3) score-=15;
+  else if(n.length>10) score-=8;
+  const elegant=new Set(['a','c','e','g','i','l','m','n','o','r','s','v','y']);
+  const awkward=new Set(['q','x','z','w','k']);
+  for(const c of n){if(elegant.has(c))score+=1.5;if(awkward.has(c))score-=3;}
+  for(let i=0;i<n.length-1;i++){
+    if(n[i]===n[i+1]&&VOWELS.has(n[i])) score+=4;
+    if(n[i]===n[i+1]&&['l','n','s','r','m'].includes(n[i])) score+=3;
+    if(n[i]===n[i+1]&&['q','x','z'].includes(n[i])) score-=8;
+  }
+  if(GOOD_END3.has(n.slice(-3))) score+=10;
+  else if(GOOD_END2.has(n.slice(-2))) score+=6;
+  const elegantEnds=['ia','elle','ine','ara','era','ira','ela','ana','oria','alia','elia'];
+  for(const e of elegantEnds) if(n.endsWith(e)){score+=8;break;}
+  let alt=0;
+  for(let i=0;i<n.length-1;i++) if(VOWELS.has(n[i])!==VOWELS.has(n[i+1])) alt++;
+  score+=(alt/(n.length-1))*12;
+  if(['x','q','z'].includes(n[0])) score-=12;
+  return Math.max(0,Math.min(99,Math.round(score)));
+}
+
+function scoreNaturalness(name) {
+  if (!name||name.length<2) return 0;
+  const n=name.toLowerCase();
+  let logSum=0,penalty=0,maxCS=0,streak=0,vowels=0;
+  for(let i=0;i<n.length;i++){
+    const c=n[i],prev=n[i-1]||null;
+    logSum+=Math.log(Math.max(transWeight(prev,c),0.001));
+    if(VOWELS.has(c)){vowels++;streak=0;}else{streak++;maxCS=Math.max(maxCS,streak);}
+  }
+  if(vowels===0)penalty+=15;
+  if(maxCS>=4)penalty+=(maxCS-3)*4;
+  else if(maxCS===3){
+    const m=n.match(/[^aeiou]{3}/g);
+    if(m)m.forEach(t=>{if(!VALID_CLUSTERS.has(t.slice(0,2))&&!VALID_CLUSTERS.has(t.slice(1,3)))penalty+=3;});
+  }
+  if(GOOD_END3.has(n.slice(-3)))logSum+=2;
+  else if(GOOD_END2.has(n.slice(-2)))logSum+=1;
+  const avg=logSum/n.length;
+  return Math.max(0,Math.min(99,Math.round(((avg-0.3)/(2.5-0.3))*90+5-penalty)));
+}
+
+function getColor(s) {
+  if(s>=75) return '#5a9e7a';
+  if(s>=55) return '#c9a55a';
+  if(s>=35) return '#c9845a';
+  return '#c9605a';
+}
+
+function getPronVerdict(s){return s>=85?'Effortless':s>=70?'Easy to say':s>=55?'Mostly clear':s>=40?'A little tricky':'Hard to say';}
+function getLookVerdict(s){return s>=82?'Beautiful':s>=68?'Elegant':s>=52?'Attractive':s>=38?'Plain':'Rough';}
+function getNatVerdict(s){return s>=80?'Very name-like':s>=65?'Feels like a name':s>=50?'Could be a name':s>=35?'Unusual':'Doesn\'t feel like a name';}
+
+function getHint(name) {
+  if(!name||name.length<2) return '';
+  const n=name.toLowerCase();
+  const p=scorePronunciation(n),a=scoreAesthetics(n),nat=scoreNaturalness(n);
+  const hints=[];
+  if(p>=80&&a>=75) hints.push('flows beautifully');
+  else if(p>=75) hints.push('easy to say');
+  else if(p<40) hints.push('hard to pronounce');
+  if(a>=80) hints.push('visually elegant');
+  else if(a<35) hints.push('looks a bit rough');
+  const e3=n.slice(-3),e2=n.slice(-2);
+  if(GOOD_END3.has(e3)) hints.push('"'+e3+'" is a lovely ending');
+  else if(GOOD_END2.has(e2)) hints.push('ends cleanly on "'+e2+'"');
+  return hints.length?hints.join(' · '):'keep building…';
+}
+
+// ══════════════════════════════════
+// NEXT LETTER + COMPLETE
+// ══════════════════════════════════
+function getLetterRankings(current) {
+  const tl=parseInt(document.getElementById('lenSlider').value);
+  const rem=tl-current.length;
+  const prev=current.length>0?current[current.length-1]:null;
+  return 'abcdefghijklmnopqrstuvwxyz'.split('').map(c=>{
+    let w=transWeight(prev,c);
+    if(rem===1){if(VOWELS.has(c))w*=2;if(GOOD_END2.has((prev||'')+c))w*=1.8;if(['a','e','n','r','l','s','y','d'].includes(c))w*=1.5;}
+    else if(rem===2)w*=(LETTER_FREQ[c]||0.01)*1.5;
+    return{letter:c,weight:w};
+  }).sort((a,b)=>b.weight-a.weight);
+}
+
+function completeName(prefix,len,temp=0.6) {
+  let name=prefix.toLowerCase(),att=0;
+  while(name.length<len&&att<50){
+    const r=getLetterRankings(name).slice(0,10);
+    const tot=r.reduce((s,x)=>s+Math.pow(x.weight,1/temp),0);
+    let rand=Math.random()*tot,chosen=r[0].letter;
+    for(const item of r){rand-=Math.pow(item.weight,1/temp);if(rand<=0){chosen=item.letter;break;}}
+    name+=chosen;att++;
+  }
+  return name;
+}
+
+function cap(s){return s?s[0].toUpperCase()+s.slice(1):'';}
+
+// ══════════════════════════════════
+// STATE
+// ══════════════════════════════════
+let currentName='',savedNames=[];
+
+function handleInput(v){currentName=v.toLowerCase().replace(/[^a-z]/g,'');document.getElementById('nameInput').value=currentName;render();}
+function backspace(){currentName=currentName.slice(0,-1);document.getElementById('nameInput').value=currentName;render();}
+function clearName(){currentName='';document.getElementById('nameInput').value='';render();}
+function appendLetter(l){const tl=parseInt(document.getElementById('lenSlider').value);if(currentName.length<tl){currentName+=l;document.getElementById('nameInput').value=currentName;render();}}
+function autoComplete(){const tl=parseInt(document.getElementById('lenSlider').value);currentName=completeName(currentName,tl,0.5);document.getElementById('nameInput').value=currentName;render();}
+function generateFresh(){const tl=parseInt(document.getElementById('lenSlider').value);currentName=completeName('',tl,0.65);document.getElementById('nameInput').value=currentName;render();}
+function useName(n){currentName=n;document.getElementById('nameInput').value=n;render();}
+function saveName(){if(!currentName)return;const c=cap(currentName);if(!savedNames.includes(c)){savedNames.push(c);renderSaved();}}
+function delSaved(i){savedNames.splice(i,1);renderSaved();}
+
+function renderSaved(){
+  const sl=document.getElementById('savedList');
+  if(!savedNames.length){sl.innerHTML='<span class="empty-msg">No names saved yet.</span>';return;}
+  sl.innerHTML=savedNames.map((n,i)=>`<div class="saved-item"><span class="saved-name" onclick="useName('${n.toLowerCase()}')">${n}</span><span class="saved-del" onclick="delSaved(${i})">✕</span></div>`).join('');
+}
+
+function setMeter(fid,pid,vid,score,vfn){
+  const col=getColor(score);
+  document.getElementById(fid).style.cssText=`width:${score}%;background:${col}`;
+  const pe=document.getElementById(pid);pe.textContent=score+'%';pe.style.color=col;
+  document.getElementById(vid).textContent=vfn(score);
+}
+function clearMeter(fid,pid,vid){
+  document.getElementById(fid).style.width='0%';
+  document.getElementById(pid).textContent='—';document.getElementById(pid).style.color='var(--text3)';
+  document.getElementById(vid).textContent='';
+}
+
+// ══════════════════════════════════
+// RENDER
+// ══════════════════════════════════
+function render(){
+  const tl=parseInt(document.getElementById('lenSlider').value);
+
+  // Name display
+  const nd=document.getElementById('nameDisplay');
+  nd.innerHTML=currentName?cap(currentName)+(currentName.length<tl?'<span class="cursor"></span>':''):'<span class="cursor"></span>';
+
+  // Hint
+  document.getElementById('phonemeHint').textContent=currentName.length>=2?getHint(currentName):'';
+
+  // Meters
+  if(currentName.length>=2){
+    setMeter('pronFill','pronPct','pronVerdict',scorePronunciation(currentName),getPronVerdict);
+    setMeter('lookFill','lookPct','lookVerdict',scoreAesthetics(currentName),getLookVerdict);
+    setMeter('natFill','natPct','natVerdict',scoreNaturalness(currentName),getNatVerdict);
+  } else {
+    clearMeter('pronFill','pronPct','pronVerdict');
+    clearMeter('lookFill','lookPct','lookVerdict');
+    clearMeter('natFill','natPct','natVerdict');
+  }
+
+  // Alpha grid
+  const rankings=getLetterRankings(currentName);
+  const maxW=rankings[0].weight;
+  const atLen=currentName.length>=tl;
+  const rm={};
+  rankings.forEach((item,idx)=>{rm[item.letter]={tier:idx<4?'t1':idx<9?'t2':idx<18?'t3':'t4',w:item.weight,rank:idx+1};});
+  document.getElementById('alphaGrid').innerHTML='abcdefghijklmnopqrstuvwxyz'.split('').map(c=>{
+    const info=rm[c];
+    const tier=atLen?'off':info.tier;
+    const pips=info.tier==='t1'?3:info.tier==='t2'?2:1;
+    const pipHtml=Array(pips).fill('<div class="pip"></div>').join('');
+    return `<button class="alpha-btn ${tier}" onclick="appendLetter('${c}')" title="Rank #${info.rank}"><span>${c.toUpperCase()}</span><div class="pip-row">${pipHtml}</div></button>`;
+  }).join('');
+
+  // Completions
+  const cl=document.getElementById('completeList');
+  if(!currentName){cl.innerHTML='<span class="empty-msg">Start typing to see completions…</span>';return;}
+  if(currentName.length>=tl){cl.innerHTML='<span class="empty-msg">Name complete.</span>';return;}
+
+  const comps=[];const seen=new Set([currentName]);let tries=0;
+  while(comps.length<7&&tries<40){
+    const n=completeName(currentName,tl,0.5+Math.random()*0.35);tries++;
+    if(!seen.has(n)){seen.add(n);comps.push({name:n,p:scorePronunciation(n),l:scoreAesthetics(n),nat:scoreNaturalness(n)});}
+  }
+  comps.sort((a,b)=>(b.p+b.l+b.nat)-(a.p+a.l+a.nat));
+  cl.innerHTML=comps.map(x=>{
+    const avg=Math.round((x.p+x.l+x.nat)/3);
+    return`<div class="comp-item" onclick="useName('${x.name}')">
+      <span class="comp-name">${cap(x.name)}</span>
+      <div class="comp-bars">
+        <div class="comp-bar"><div class="comp-bar-fill" style="width:${x.p}%;background:${getColor(x.p)}"></div></div>
+        <div class="comp-bar"><div class="comp-bar-fill" style="width:${x.l}%;background:${getColor(x.l)}"></div></div>
+        <div class="comp-bar"><div class="comp-bar-fill" style="width:${x.nat}%;background:${getColor(x.nat)}"></div></div>
+        <div class="comp-avg">${avg}%</div>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+render();
+</script>
+</body>
+</html>
